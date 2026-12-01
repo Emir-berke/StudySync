@@ -174,11 +174,14 @@ export default function SessionBoardPage() {
     return <p className="status">Loading task board…</p>
   }
 
+  // Display the API error when the session cannot be loaded.
   if (!session) {
     return (
       <section>
-        <p className="status">Session not found or unavailable.</p>
-        <Link to="/sessions">Back to sessions</Link>
+        <ErrorMessage
+          error={error || { message: 'Session not found or unavailable.' }}
+        />
+        <Link to="/sessions">← Back to sessions</Link>
       </section>
     )
   }
