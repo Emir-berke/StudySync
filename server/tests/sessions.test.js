@@ -120,6 +120,7 @@ const queryFor = (value) => {
     then: (resolve, reject) => {
       const results = Array.isArray(value) ? value : [value];
       for (const result of results) {
+        if (!result) continue;
         for (const path of paths) {
           if (path === 'createdBy') {
             result.createdBy = publicUser(
@@ -313,6 +314,42 @@ describe('Study session API', () => {
     expect(updateResponse.statusCode).toBe(403);
     expect(deleteResponse.statusCode).toBe(403);
     expect(Session.findByIdAndUpdate).not.toHaveBeenCalled();
+  });
+
+  test('returns not found when reading, updating, deleting, joining, or leaving a missing session', async () => {
+    Session.findById
+      .mockReturnValueOnce(queryFor(null))
+      .mockResolvedValue(null);
+    Session.findByIdAndUpdate.mockReturnValue(queryFor(null));
+
+    const readResponse = await request(app)
+      .get(`/api/sessions/${sessionId}`)
+      .set(auth(ownerId));
+    const updateResponse = await request(app)
+      .patch(`/api/sessions/${sessionId}`)
+      .set(auth(ownerId))
+      .send({ title: 'Updated title' });
+    const deleteResponse = await request(app)
+      .delete(`/api/sessions/${sessionId}`)
+      .set(auth(ownerId));
+    const joinResponse = await request(app)
+      .post(`/api/sessions/${sessionId}/join`)
+      .set(auth(ownerId));
+    const leaveResponse = await request(app)
+      .post(`/api/sessions/${sessionId}/leave`)
+      .set(auth(ownerId));
+
+    for (const response of [
+      readResponse,
+      updateResponse,
+      deleteResponse,
+      joinResponse,
+      leaveResponse,
+    ]) {
+      expect(response.statusCode).toBe(404);
+      expect(response.body.message).toBe('Session not found');
+    }
+    expect(Task.deleteMany).not.toHaveBeenCalled();
   });
 
   test('rejects unauthenticated, invalid identifier, and malformed requests', async () => {

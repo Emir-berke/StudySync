@@ -23,7 +23,11 @@ export default function SessionForm({ session, onSubmit, onCancel }) {
     setError(null)
 
     const problems = []
-    if (!form.title.trim()) problems.push({ field: 'title', message: 'Title is required' })
+    const title = form.title.trim()
+    if (!title) problems.push({ field: 'title', message: 'Title is required' })
+    else if (title.length < 2) {
+      problems.push({ field: 'title', message: 'Title must be at least 2 characters' })
+    }
     if (!form.scheduledAt) {
       problems.push({ field: 'scheduledAt', message: 'Choose a date and time' })
     }
@@ -35,7 +39,7 @@ export default function SessionForm({ session, onSubmit, onCancel }) {
     setSubmitting(true)
     try {
       await onSubmit({
-        title: form.title.trim(),
+        title,
         description: form.description.trim(),
         scheduledAt: new Date(form.scheduledAt).toISOString(),
         ...(session ? { status: form.status } : {}),
@@ -52,13 +56,20 @@ export default function SessionForm({ session, onSubmit, onCancel }) {
       <ErrorMessage error={error} />
 
       <label htmlFor="title">Title</label>
-      <input id="title" name="title" value={form.title} onChange={handleChange} />
+      <input
+        id="title"
+        name="title"
+        maxLength={120}
+        value={form.title}
+        onChange={handleChange}
+      />
 
       <label htmlFor="description">Description</label>
       <textarea
         id="description"
         name="description"
         rows="3"
+        maxLength={2000}
         value={form.description}
         onChange={handleChange}
       />
