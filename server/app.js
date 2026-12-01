@@ -6,6 +6,7 @@ const helmet = require("helmet");
 const errorHandler = require("./middleware/errorHandler");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
+const publicSessionRoutes = require("./routes/publicSessionRoutes");
 const sessionRoutes = require("./routes/sessionRoutes");
 const taskRoutes = require("./routes/taskRoutes");
 
@@ -36,6 +37,7 @@ app.get("/api/health", (req, res) => {
 // API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/public/sessions", publicSessionRoutes);
 app.use("/api/sessions", sessionRoutes);
 app.use("/api/tasks", taskRoutes);
 

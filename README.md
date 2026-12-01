@@ -203,10 +203,35 @@ the `role` field. Password hashes are never included in API responses.
 
 ### Study Session API
 
-All session endpoints require `Authorization: Bearer <token>`. Session responses
-include populated `createdBy` and `participants` summaries containing names and
-email addresses, never password data. Related `tasks` are populated using their
-`session` reference. The creator is automatically included in `participants`.
+#### Public session listing
+
+`GET /api/public/sessions` does not require authentication. It returns upcoming
+sessions only, ordered by scheduled date, with a privacy-limited summary. It
+does not expose creator details, participant identities, or tasks.
+
+```json
+{
+  "success": true,
+  "sessions": [
+    {
+      "id": "665000000000000000000001",
+      "title": "Biology review",
+      "description": "Review cell structure.",
+      "scheduledAt": "2027-05-10T18:30:00.000Z",
+      "status": "upcoming",
+      "participantCount": 4
+    }
+  ]
+}
+```
+
+#### Authenticated session management
+
+All `/api/sessions` endpoints require `Authorization: Bearer <token>`. Session
+responses include populated `createdBy` and `participants` summaries containing
+names and email addresses, never password data. Related `tasks` are populated
+using their `session` reference. The creator is automatically included in
+`participants`.
 
 | Method | Endpoint                  | Access        | Purpose                                 |
 | ------ | ------------------------- | ------------- | --------------------------------------- |
