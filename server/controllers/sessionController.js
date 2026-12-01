@@ -18,6 +18,30 @@ const populated = (query) =>
 
 const invalidId = (id) => !mongoose.isValidObjectId(id);
 
+const listPublicSessions = async (req, res) => {
+  const sessions = await Session.find({
+    status: 'upcoming',
+    scheduledAt: { $gte: new Date() },
+  })
+    .select('title description scheduledAt status participants')
+    .sort({ scheduledAt: 1 })
+    .lean();
+
+  res.json({
+    success: true,
+    sessions: sessions.map((session) => ({
+      id: session._id.toString(),
+      title: session.title,
+      description: session.description || '',
+      scheduledAt: session.scheduledAt,
+      status: session.status,
+      participantCount: Array.isArray(session.participants)
+        ? session.participants.length
+        : 0,
+    })),
+  });
+};
+
 const listSessions = async (req, res) => {
   const sessions = await populated(Session.find().sort({ scheduledAt: 1 }));
 
@@ -163,6 +187,7 @@ const leaveSession = async (req, res) => {
 };
 
 module.exports = {
+  listPublicSessions,
   listSessions,
   getSession,
   createSession,

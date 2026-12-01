@@ -114,10 +114,13 @@ const queryFor = (value) => {
       paths.push(path);
       return query;
     }),
+    select: jest.fn().mockReturnThis(),
     sort: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
     then: (resolve, reject) => {
       const results = Array.isArray(value) ? value : [value];
       for (const result of results) {
+        if (!result) continue;
         for (const path of paths) {
           if (path === 'createdBy') {
             result.createdBy = publicUser(
@@ -162,6 +165,43 @@ describe('Study session API', () => {
     User.findById.mockImplementation((id) => ({
       select: jest.fn().mockResolvedValue(users[id.toString()]),
     }));
+  });
+
+  test('public session list needs no token and only returns safe upcoming summaries', async () => {
+    const scheduledAt = new Date(Date.now() + 60_000);
+    const session = makeSession({
+      participants: [ownerId, memberId],
+      scheduledAt,
+    });
+    const query = queryFor([session]);
+    Session.find.mockReturnValue(query);
+
+    const response = await request(app).get('/api/public/sessions');
+
+    expect(response.statusCode).toBe(200);
+    expect(Session.find).toHaveBeenCalledWith({
+      status: 'upcoming',
+      scheduledAt: { $gte: expect.any(Date) },
+    });
+    expect(query.select).toHaveBeenCalledWith(
+      'title description scheduledAt status participants',
+    );
+    expect(query.sort).toHaveBeenCalledWith({ scheduledAt: 1 });
+    expect(query.lean).toHaveBeenCalled();
+    expect(response.body).toEqual({
+      success: true,
+      sessions: [
+        {
+          id: sessionId.toString(),
+          title: 'Biology review',
+          description: 'Review cell structure.',
+          scheduledAt: scheduledAt.toISOString(),
+          status: 'upcoming',
+          participantCount: 2,
+        },
+      ],
+    });
+    expect(User.findById).not.toHaveBeenCalled();
   });
 
   test('authenticated users can create, browse, view, update, and delete sessions', async () => {
@@ -274,6 +314,42 @@ describe('Study session API', () => {
     expect(updateResponse.statusCode).toBe(403);
     expect(deleteResponse.statusCode).toBe(403);
     expect(Session.findByIdAndUpdate).not.toHaveBeenCalled();
+  });
+
+  test('returns not found when reading, updating, deleting, joining, or leaving a missing session', async () => {
+    Session.findById
+      .mockReturnValueOnce(queryFor(null))
+      .mockResolvedValue(null);
+    Session.findByIdAndUpdate.mockReturnValue(queryFor(null));
+
+    const readResponse = await request(app)
+      .get(`/api/sessions/${sessionId}`)
+      .set(auth(ownerId));
+    const updateResponse = await request(app)
+      .patch(`/api/sessions/${sessionId}`)
+      .set(auth(ownerId))
+      .send({ title: 'Updated title' });
+    const deleteResponse = await request(app)
+      .delete(`/api/sessions/${sessionId}`)
+      .set(auth(ownerId));
+    const joinResponse = await request(app)
+      .post(`/api/sessions/${sessionId}/join`)
+      .set(auth(ownerId));
+    const leaveResponse = await request(app)
+      .post(`/api/sessions/${sessionId}/leave`)
+      .set(auth(ownerId));
+
+    for (const response of [
+      readResponse,
+      updateResponse,
+      deleteResponse,
+      joinResponse,
+      leaveResponse,
+    ]) {
+      expect(response.statusCode).toBe(404);
+      expect(response.body.message).toBe('Session not found');
+    }
+    expect(Task.deleteMany).not.toHaveBeenCalled();
   });
 
   test('rejects unauthenticated, invalid identifier, and malformed requests', async () => {

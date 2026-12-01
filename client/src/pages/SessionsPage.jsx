@@ -92,7 +92,7 @@ export default function SessionsPage() {
       )}
 
       {loading && <p className="status">Loading sessions…</p>}
-      {!loading && sessions.length === 0 && (
+      {!loading && !error && sessions.length === 0 && (
         <p className="status">No sessions yet. Create the first one.</p>
       )}
 
