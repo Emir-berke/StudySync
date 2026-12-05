@@ -74,20 +74,21 @@ creates the task and then assigns it.
 - Below 640 px the links collapse behind a Menu button.
 - Routes other than the landing, sign-in and sign-up pages load on demand.
 
-### Public session list (proposed contract)
+### Public session list
 
 The landing page needs session data without a token, and `GET /api/sessions`
-requires sign-in. The proposed public endpoint, to be agreed with the Sessions
-lead (SCRUM-12), is:
+requires sign-in, so the Sessions lead added a public endpoint (SCRUM-12, PR #14):
 
 ```
 GET /api/public/sessions        (no token)
 -> { success: true, sessions: [{ id, title, description, scheduledAt, status, participantCount }] }
 ```
 
-It must not return emails, participant lists or tasks. Until it exists the page
-shows labelled sample sessions. Set `VITE_USE_MOCK_PUBLIC=false` in
-`client/.env.local` to call the real endpoint once it is merged.
+It returns upcoming sessions only and never returns emails, participant lists or
+tasks. The landing page calls it when the build sets `VITE_USE_MOCK_PUBLIC=false`
+(in `client/.env.local` locally, or in the Render build settings for the deployed
+site; Vite reads it at build time, so changing it needs a rebuild). Otherwise the
+page shows labelled sample sessions.
 
 ## Tests
 
