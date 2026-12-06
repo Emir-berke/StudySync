@@ -128,12 +128,15 @@ const deleteSession = async (req, res) => {
       .status(404)
       .json({ success: false, message: 'Session not found' });
   }
-  if (!session.createdBy.equals(req.user._id)) {
-    return res.status(403).json({
-      success: false,
-      message: 'Only the session owner can delete it',
-    });
-  }
+  if (
+  !session.createdBy.equals(req.user._id) &&
+  req.user.role !== 'admin'
+) {
+  return res.status(403).json({
+    success: false,
+    message: 'Only the session owner or an admin can delete it',
+  });
+}
 
   await Task.deleteMany({ session: session._id });
   await session.deleteOne();
